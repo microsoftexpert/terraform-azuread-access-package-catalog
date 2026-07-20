@@ -20,7 +20,7 @@ This module creates and governs an **access package catalog** — the container 
 - 🔎 Resolves built-in role display names to object IDs automatically via `data.azuread_access_package_catalog_role`.
 - 🔐 Defaults to **not externally visible** — guests cannot request packages from this catalog unless you opt in.
 
-> 💡 **Why it matters:** the catalog is the root of every entitlement-management deployment. Getting its ownership and delegation right — *and ensuring the Terraform SP keeps Catalog owner rights* — is what lets every downstream `tf-mod-azuread-access-package` apply succeed instead of failing with a 403.
+> 💡 **Why it matters:** the catalog is the root of every entitlement-management deployment. Getting its ownership and delegation right — *and ensuring the Terraform SP keeps Catalog owner rights* — is what lets every downstream `terraform-azuread-access-package` apply succeed instead of failing with a 403.
 
 ---
 
@@ -40,11 +40,11 @@ Whether it's a star, a professional connection, or a coffee, every gesture helps
 
 ```mermaid
 flowchart LR
- user["tf-mod-azuread-user"]
- group["tf-mod-azuread-group"]
- sp["tf-mod-azuread-service-principal"]
- cat["tf-mod-azuread-access-package-catalog"]
- ap["tf-mod-azuread-access-package"]
+ user["terraform-azuread-user"]
+ group["terraform-azuread-group"]
+ sp["terraform-azuread-service-principal"]
+ cat["terraform-azuread-access-package-catalog"]
+ ap["terraform-azuread-access-package"]
  assoc["azuread_access_package_resource_catalog_association"]
 
  user -->|"object_id → owners / role_assignments"| cat
@@ -56,7 +56,7 @@ flowchart LR
  style cat fill:#8957E5,color:#fff
 ```
 
-The catalog is created **first** — `tf-mod-azuread-access-package` and any resource-catalog associations consume its `catalog_id`. Principals (users, groups, service principals) flow in by `object_id` as owners or role-assignment principals.
+The catalog is created **first** — `terraform-azuread-access-package` and any resource-catalog associations consume its `catalog_id`. Principals (users, groups, service principals) flow in by `object_id` as owners or role-assignment principals.
 
 ---
 
@@ -130,7 +130,7 @@ The Terraform service principal must hold the following **application** permissi
 ## 📁 Module Structure
 
 ```
-tf-mod-azuread-access-package-catalog/
+terraform-azuread-access-package-catalog/
 ├── providers.tf # Terraform & azuread version pins (no provider block)
 ├── variables.tf # Typed inputs: display_name, description, owners, role_assignments, …
 ├── main.tf # catalog (this) + role_assignments (for_each) + role lookup data source
@@ -145,7 +145,7 @@ tf-mod-azuread-access-package-catalog/
 
 ```hcl
 module "finance_catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Finance — Loan Origination"
   description  = "Access packages for the loan origination application and its resources."
@@ -163,8 +163,8 @@ module "finance_catalog" {
 
 | Input | Type | Source |
 |---|---|---|
-| `owners[*]` | string (object ID) | `tf-mod-azuread-user.object_id`, `tf-mod-azuread-group.object_id`, `tf-mod-azuread-service-principal.object_id` |
-| `role_assignments[*].principal_object_id` | string | `tf-mod-azuread-user.object_id`, `tf-mod-azuread-group.object_id`, `tf-mod-azuread-service-principal.object_id` |
+| `owners[*]` | string (object ID) | `terraform-azuread-user.object_id`, `terraform-azuread-group.object_id`, `terraform-azuread-service-principal.object_id` |
+| `role_assignments[*].principal_object_id` | string | `terraform-azuread-user.object_id`, `terraform-azuread-group.object_id`, `terraform-azuread-service-principal.object_id` |
 | `role_assignments[*].role_id` | string (optional) | object ID of a catalog role (else resolved from `role_display_name`) |
 
 ### Emits
@@ -172,7 +172,7 @@ module "finance_catalog" {
 | Output | Description | Consumed by |
 |---|---|---|
 | `object_id` | Catalog object ID (**primary key**) | downstream wiring, audit |
-| `catalog_id` | Same value as `object_id`, named for clarity | `tf-mod-azuread-access-package` (`catalog_id`), `azuread_access_package_resource_catalog_association` (`catalog_id`) |
+| `catalog_id` | Same value as `object_id`, named for clarity | `terraform-azuread-access-package` (`catalog_id`), `azuread_access_package_resource_catalog_association` (`catalog_id`) |
 | `display_name` | Catalog display name | logging / audit |
 | `externally_visible` | Whether external users can request packages | governance review |
 | `published` | Whether packages are available for management | audit |
@@ -191,7 +191,7 @@ module "finance_catalog" {
 
 ```hcl
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Project Atlas"
   description  = "Resources for Project Atlas collaborators."
@@ -207,7 +207,7 @@ Both `display_name` and `description` are **required** by the provider.
 data "azuread_client_config" "current" {}
 
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "HR Onboarding"
   description  = "Access packages for HR onboarding workflows."
@@ -219,7 +219,7 @@ module "catalog" {
 }
 ```
 
-> ⚠️ **Why the SP must be an owner:** `EntitlementManagement.ReadWrite.All` lets the SP create the catalog, but managing the **access packages and resources inside it** requires the SP to be a **Catalog owner** of that specific catalog. Omit it and the next `tf-mod-azuread-access-package` apply fails with 403. Each `owners` entry becomes a synthesized `azuread_access_package_catalog_role_assignment` keyed `owner__<object_id>`.
+> ⚠️ **Why the SP must be an owner:** `EntitlementManagement.ReadWrite.All` lets the SP create the catalog, but managing the **access packages and resources inside it** requires the SP to be a **Catalog owner** of that specific catalog. Omit it and the next `terraform-azuread-access-package` apply fails with 403. Each `owners` entry becomes a synthesized `azuread_access_package_catalog_role_assignment` keyed `owner__<object_id>`.
 </details>
 
 <details>
@@ -227,7 +227,7 @@ module "catalog" {
 
 ```hcl
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Audit — Read Only"
   description  = "Read-only catalog for the audit team."
@@ -247,7 +247,7 @@ module "catalog" {
 
 ```hcl
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Marketing Campaigns"
   description  = "Catalog delegated to the marketing project lead."
@@ -268,7 +268,7 @@ The four built-in catalog roles are `Catalog owner`, `Catalog reader`, `Access p
 
 ```hcl
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Helpdesk Access"
   description  = "Helpdesk can grant/revoke but not edit packages."
@@ -292,7 +292,7 @@ data "azuread_access_package_catalog_role" "reader" {
 }
 
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Shared Services"
   description  = "Catalog with a pre-resolved reader role."
@@ -313,7 +313,7 @@ Supply **exactly one** of `role_display_name` or `role_id` per entry — the typ
 
 ```hcl
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name       = "Partner Collaboration"
   description        = "Catalog whose packages external partners may request."
@@ -331,7 +331,7 @@ module "catalog" {
 
 ```hcl
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Q3 Rollout (staging)"
   description  = "Catalog being staged before its packages go live."
@@ -346,7 +346,7 @@ Set `published = false` to build out access packages before exposing them.
 
 ```hcl
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Slow Tenant Catalog"
   description  = "Catalog in a tenant with slow Graph replication."
@@ -366,7 +366,7 @@ module "catalog" {
 data "azuread_client_config" "current" {}
 
 module "loan_origination_catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name       = "Loan Origination — Production"
   description        = "Governed access to loan-origination apps, groups, and SharePoint sites."
@@ -399,7 +399,7 @@ module "loan_origination_catalog" {
 data "azuread_client_config" "current" {}
 
 module "restricted_catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name       = "Privileged Access — Restricted"
   description        = "Tightly governed catalog; no external visibility, ownership limited to the SP and one admin group."
@@ -437,7 +437,7 @@ locals {
 }
 
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Shared Platform"
   description  = "Multi-team platform catalog."
@@ -477,18 +477,18 @@ data "azuread_client_config" "current" {}
 
 # ── Upstream: principals to own / read the catalog ───────────────────────────
 module "governance_admins" {
-  source       = "git::https://github.com/microsoftexpert/tf-mod-azuread-group?ref=v1.0.0"
+  source       = "git::https://github.com/microsoftexpert/terraform-azuread-group?ref=v1.0.0"
   display_name = "ig-admins"
 }
 
 module "audit_team" {
-  source       = "git::https://github.com/microsoftexpert/tf-mod-azuread-group?ref=v1.0.0"
+  source       = "git::https://github.com/microsoftexpert/terraform-azuread-group?ref=v1.0.0"
   display_name = "internal-audit"
 }
 
 # ── This module: the catalog + delegation ────────────────────────────────────
 module "catalog" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package-catalog?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package-catalog?ref=v1.0.0"
 
   display_name = "Lending Platform"
   description  = "Catalog for lending-platform access packages."
@@ -508,7 +508,7 @@ module "catalog" {
 
 # ── Downstream: an access package created inside this catalog ─────────────────
 module "lending_access_package" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-azuread-access-package?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-azuread-access-package?ref=v1.0.0"
 
   display_name = "Loan Officer Access"
   description  = "Bundle for loan officers."
@@ -615,7 +615,7 @@ This module's `role_assignments`/`owners` are **not** sensitive, so `for_each` i
 ## 🚀 Runbook
 
 ```powershell
-cd C:\GitHubCode\newazureadmodules\tf-mod-azuread-access-package-catalog
+cd C:\GitHubCode\newazureadmodules\terraform-azuread-access-package-catalog
 terraform init -backend=false
 terraform validate
 terraform fmt -check
@@ -667,7 +667,7 @@ module.catalog.owner_principal_ids = ["<sp-oid>", "<admin-oid>"]
 | `data.azuread_access_package_catalog_role` returns nothing / errors | `role_display_name` typo or unsupported role | Use exactly one of: `Catalog owner`, `Catalog reader`, `Access package manager`, `Access package assignment manager` |
 | Plan error: *exactly one of role_id or role_display_name* | An entry set both or neither | Set precisely one per `role_assignments` entry |
 | Role assignment shows **replace** on a small edit | `principal_object_id` / `role_id` / `catalog_id` are `ForceNew` | Expected — these are immutable; the assignment is recreated |
-| Catalog **delete** fails | Catalog still contains access packages or resource associations | Destroy dependents (`tf-mod-azuread-access-package`, associations) first |
+| Catalog **delete** fails | Catalog still contains access packages or resource associations | Destroy dependents (`terraform-azuread-access-package`, associations) first |
 | Assignment created but not visible immediately | Graph **eventual consistency** / replication delay | Allow 30–60s; raise `timeouts.create` if needed |
 | Renaming a `role_assignments` key recreates the assignment | Map key is the resource address | Keep keys stable; treat a rename as a destroy + recreate |
 
@@ -681,7 +681,7 @@ module.catalog.owner_principal_ids = ["<sp-oid>", "<admin-oid>"]
 - [Troubleshoot entitlement management](https://learn.microsoft.com/entra/id-governance/entitlement-management-troubleshoot)
 - [azuread_access_package_catalog (provider docs)](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/access_package_catalog)
 - [azuread_access_package_catalog_role_assignment (provider docs)](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/access_package_catalog_role_assignment)
-- Sibling module: `tf-mod-azuread-access-package` · `SCOPE.md` (this folder)
+- Sibling module: `terraform-azuread-access-package` · `SCOPE.md` (this folder)
 
 ---
 
